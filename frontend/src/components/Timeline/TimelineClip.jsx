@@ -90,9 +90,9 @@ export default function TimelineClip({ clip }) {
     <div
       ref={clipRef}
       className={clsx(
-        'absolute top-1 bottom-1 rounded-md shadow-sm border select-none flex items-center overflow-hidden transition-shadow',
+        'absolute top-1 bottom-1 rounded-xl shadow-soft border select-none flex items-center overflow-hidden transition-all duration-150',
         clip.color,
-        isSelected ? 'border-white ring-2 ring-brand-400 z-20' : 'border-white/20',
+        isSelected ? 'border-white ring-2 ring-primary-400 shadow-glow-primary z-20' : 'border-white/20',
         isRazor ? 'cursor-cell' : isDragging ? 'opacity-80 z-10 cursor-grabbing' : 'cursor-grab',
         'hover:shadow-md'
       )}

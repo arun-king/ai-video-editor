@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { clsx } from 'clsx'
-import { Upload, Film, Music } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Upload, Film, Music, AlertCircle } from 'lucide-react'
 
 const VIDEO_EXTS = /\.(mp4|mov|avi|mkv|webm)$/i
 const AUDIO_EXTS = /\.(mp3|wav|flac|ogg|aac|m4a|wma)$/i
@@ -35,8 +36,8 @@ export default function DropZone({
   onFiles,
   disabled  = false,
 }) {
-  const [isDragging, setIsDragging]   = useState(false)
-  const [hasError,   setHasError]     = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
+  const [hasError, setHasError]     = useState(false)
   const inputRef = useRef(null)
 
   const accept =
@@ -57,7 +58,6 @@ export default function DropZone({
     [mediaType, multiple, onFiles]
   )
 
-  // ── Drag handlers ──────────────────────────────────────────
   const onDragOver = useCallback(
     (e) => {
       e.preventDefault()
@@ -90,46 +90,85 @@ export default function DropZone({
     [processFiles]
   )
 
-  // ── Style config ───────────────────────────────────────────
   const isVideo = mediaType === 'video'
   const Icon    = isVideo ? Film : Music
 
+  const accent = isVideo
+    ? {
+        dragBorder:  'border-primary-400',
+        dragBg:      'bg-primary-500/8',
+        dragGlow:    'shadow-glow-primary',
+        hoverBorder: 'hover:border-primary-500/40',
+        iconBg:      'bg-primary-500/10 border-primary-500/25 text-primary-400',
+        highlight:   'text-primary-400',
+        ring:        'ring-primary-500/20',
+        gradient:    'from-primary-500/10 via-transparent to-accent-500/5',
+      }
+    : {
+        dragBorder:  'border-accent-400',
+        dragBg:      'bg-accent-500/8',
+        dragGlow:    'shadow-glow-accent',
+        hoverBorder: 'hover:border-accent-500/40',
+        iconBg:      'bg-accent-500/10 border-accent-500/25 text-accent-400',
+        highlight:   'text-accent-400',
+        ring:        'ring-accent-500/20',
+        gradient:    'from-accent-500/10 via-transparent to-primary-500/5',
+      }
+
   const borderCls = hasError
-    ? 'border-red-500 bg-red-500/5'
+    ? 'border-danger bg-danger-muted ring-2 ring-danger/20'
     : isDragging
-    ? isVideo
-      ? 'border-brand-400 bg-brand-500/5 shadow-glow-brand'
-      : 'border-pink-400 bg-pink-500/5 shadow-glow-rose'
-    : isVideo
-    ? 'border-surface-border hover:border-brand-500/50'
-    : 'border-surface-border hover:border-pink-500/50'
+    ? clsx(accent.dragBorder, accent.dragBg, accent.dragGlow, 'ring-2', accent.ring)
+    : clsx('border-white/[0.1]', accent.hoverBorder)
 
-  const iconCls = isVideo
-    ? 'bg-brand-500/10 border-brand-500/20 text-brand-400'
-    : 'bg-pink-500/10  border-pink-500/20  text-pink-400'
+  const heading = hasError
+    ? 'Wrong file type'
+    : isDragging
+    ? 'Drop to upload'
+    : disabled
+    ? 'Audio slot taken'
+    : isVideo ? 'Upload Videos' : 'Upload Audio'
 
-  const highlightCls = isVideo ? 'text-brand-400' : 'text-pink-400'
+  const subText = hasError
+    ? `Only ${isVideo ? 'video' : 'audio'} files are accepted`
+    : disabled
+    ? 'Remove the existing track to replace it'
+    : null
 
   return (
-    <div
+    <motion.div
       role="button"
       tabIndex={disabled ? -1 : 0}
       aria-label={`Upload ${mediaType} files`}
+      aria-disabled={disabled}
       onClick={() => !disabled && inputRef.current?.click()}
       onKeyDown={(e) => e.key === 'Enter' && !disabled && inputRef.current?.click()}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
+      animate={{
+        scale: isDragging && !disabled ? 1.01 : 1,
+      }}
+      transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
       className={clsx(
-        'glass-card relative flex flex-col items-center justify-center text-center',
-        'min-h-[210px] p-8 select-none',
-        'border-2 border-dashed rounded-2xl transition-all duration-200',
+        'relative flex flex-col items-center justify-center text-center overflow-hidden',
+        'min-h-[240px] p-8 lg:p-10 select-none',
+        'border-2 border-dashed rounded-2xl transition-colors duration-200',
+        'bg-surface-card/60 backdrop-blur-sm',
         borderCls,
-        disabled
-          ? 'opacity-50 cursor-not-allowed'
-          : 'cursor-pointer'
+        disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer',
       )}
     >
+      {/* Ambient gradient */}
+      <div
+        className={clsx(
+          'pointer-events-none absolute inset-0 bg-gradient-to-br opacity-60',
+          accent.gradient,
+          isDragging && 'opacity-100',
+        )}
+        aria-hidden="true"
+      />
+
       <input
         ref={inputRef}
         type="file"
@@ -142,44 +181,69 @@ export default function DropZone({
       />
 
       {/* Icon */}
-      <div
+      <motion.div
+        animate={{
+          scale: isDragging && !disabled ? 1.12 : 1,
+          y:     isDragging && !disabled ? -4 : 0,
+        }}
+        transition={{ type: 'spring', stiffness: 380, damping: 22 }}
         className={clsx(
-          'w-14 h-14 rounded-2xl flex items-center justify-center mb-4 border',
-          'transition-transform duration-200',
-          iconCls,
-          isDragging && 'scale-110'
+          'relative w-16 h-16 rounded-2xl flex items-center justify-center mb-5 border',
+          accent.iconBg,
         )}
       >
-        {isDragging
-          ? <Upload className="w-7 h-7 animate-bounce" />
-          : <Icon   className="w-7 h-7" />}
-      </div>
+        <AnimatePresence mode="wait">
+          {isDragging && !hasError ? (
+            <motion.div
+              key="upload"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
+              transition={{ duration: 0.15 }}
+            >
+              <Upload className="w-7 h-7" aria-hidden="true" />
+            </motion.div>
+          ) : hasError ? (
+            <motion.div
+              key="error"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
+            >
+              <AlertCircle className="w-7 h-7 text-danger" aria-hidden="true" />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="media"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
+            >
+              <Icon className="w-7 h-7" aria-hidden="true" />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
 
       {/* Heading */}
-      <h3 className="font-display text-lg font-semibold text-white mb-1">
-        {hasError
-          ? '⚠ Wrong file type'
-          : isDragging
-          ? 'Drop to upload'
-          : disabled
-          ? 'Audio slot taken'
-          : isVideo ? 'Upload Videos' : 'Upload Audio'}
+      <h3 className="relative text-lg font-semibold text-white mb-1.5 tracking-tight">
+        {heading}
       </h3>
 
       {/* Sub-text */}
-      <p className="text-gray-500 text-sm mb-3">
-        {hasError
-          ? `Only ${isVideo ? 'video' : 'audio'} files are accepted`
-          : disabled
-          ? 'Remove the existing track to replace it'
-          : <>
-              Drag & drop {multiple ? 'files' : 'a file'} or{' '}
-              <span className={clsx('font-medium', highlightCls)}>browse</span>
-            </>}
+      <p className="relative text-zinc-500 text-sm mb-4 max-w-xs leading-relaxed">
+        {subText ?? (
+          <>
+            Drag & drop {multiple ? 'files' : 'a file'} or{' '}
+            <span className={clsx('font-semibold underline-offset-2 hover:underline', accent.highlight)}>
+              browse
+            </span>
+          </>
+        )}
       </p>
 
       {/* Format hint */}
-      <p className="text-xs text-gray-600">
+      <p className="relative text-xs text-zinc-600 font-medium tracking-wide">
         {isVideo
           ? 'MP4 · MOV · AVI · MKV · WebM — up to 2 GB per file'
           : 'MP3 · WAV · FLAC · OGG · AAC — up to 500 MB'}
@@ -187,10 +251,21 @@ export default function DropZone({
 
       {/* Single-file badge */}
       {!multiple && !disabled && (
-        <span className="mt-3 badge bg-pink-500/20 text-pink-400 border-pink-500/30 border">
+        <span className="relative mt-4 badge bg-accent-500/10 text-accent-400 border border-accent-500/25">
           Single track
         </span>
       )}
-    </div>
+
+      {/* Drag overlay pulse */}
+      {isDragging && !disabled && !hasError && (
+        <motion.div
+          className="pointer-events-none absolute inset-0 rounded-2xl border-2 border-primary-400/30"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0.4, 0.8, 0.4] }}
+          transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
+          aria-hidden="true"
+        />
+      )}
+    </motion.div>
   )
 }

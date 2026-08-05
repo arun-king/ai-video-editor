@@ -9,7 +9,6 @@ export default function TimelineRuler() {
 
   const handlePointerDown = (e) => {
     if (!rulerRef.current) return
-
     e.target.setPointerCapture(e.pointerId)
 
     const updatePlayhead = (moveEvent) => {
@@ -20,10 +19,7 @@ export default function TimelineRuler() {
 
     updatePlayhead(e)
 
-    const handlePointerMove = (moveEvent) => {
-      updatePlayhead(moveEvent)
-    }
-
+    const handlePointerMove = (moveEvent) => updatePlayhead(moveEvent)
     const handlePointerUp = (upEvent) => {
       upEvent.target.releasePointerCapture(upEvent.pointerId)
       window.removeEventListener('pointermove', handlePointerMove)
@@ -38,17 +34,19 @@ export default function TimelineRuler() {
 
   return (
     <div
-      className="h-8 bg-gray-900 border-b border-gray-700 flex shrink-0 cursor-text overflow-hidden relative select-none"
+      className="h-9 bg-surface-soft border-b border-white/[0.06] flex shrink-0 cursor-text overflow-hidden relative select-none"
       onPointerDown={handlePointerDown}
       ref={rulerRef}
     >
-      <div className="w-48 shrink-0 bg-gray-900 border-r border-gray-700 z-20 sticky left-0" />
+      <div className="w-48 shrink-0 bg-surface-soft border-r border-white/[0.06] z-20 sticky left-0 flex items-center px-3">
+        <span className="text-[10px] uppercase tracking-widest text-zinc-600 font-semibold">Timecode</span>
+      </div>
 
       <div className="relative flex-1">
         {beatMarkers.slice(0, 240).map((sec, i) => (
           <div
             key={`beat-${i}`}
-            className="absolute top-0 h-2 w-px bg-amber-400/70 pointer-events-none"
+            className="absolute top-0 h-3 w-px bg-accent-400/70 pointer-events-none"
             style={{ left: `${sec * UNITS_PER_SECOND * zoom}px` }}
             title={`Beat ${sec.toFixed(2)}s`}
           />
@@ -56,10 +54,10 @@ export default function TimelineRuler() {
         {ticks.map((tick) => (
           <div
             key={tick}
-            className="absolute top-0 bottom-0 border-l border-gray-600 flex flex-col justify-end pointer-events-none"
+            className="absolute top-0 bottom-0 border-l border-white/[0.08] flex flex-col justify-end pointer-events-none"
             style={{ left: `${tick * zoom}px` }}
           >
-            <span className="text-[10px] text-gray-500 ml-1 mb-0.5">
+            <span className="text-[10px] text-zinc-600 ml-1 mb-0.5 tabular-nums font-medium">
               00:00:{(tick / 100).toString().padStart(2, '0')}
             </span>
           </div>
